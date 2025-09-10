@@ -9,35 +9,35 @@
     <div id="messages"></div>
 
     <script>
-        const status = document.getElementById('status');
-        const messages = document.getElementById('messages');
+        const statusDiv = document.getElementById('status');
+        const messagesDiv = document.getElementById('messages');
         
         const ws = new WebSocket('ws://localhost:8000/ws');
         
         ws.onopen = function(event) {
-            status.textContent = 'Connected to WebSocket';
-            status.style.color = 'green';
+            statusDiv.textContent = 'Connected!';
+            statusDiv.style.color = 'green';
+            console.log('WebSocket connected');
         };
         
         ws.onmessage = function(event) {
             const message = JSON.parse(event.data);
             const messageDiv = document.createElement('div');
-            messageDiv.textContent = `Received: ${message.type} at ${new Date().toLocaleTimeString()}`;
-            messages.appendChild(messageDiv);
-            
-            if (message.type === 'state') {
-                console.log('State message:', message);
-            }
+            messageDiv.textContent = `[${new Date().toLocaleTimeString()}] ${message.type}: ${JSON.stringify(message).substring(0, 100)}...`;
+            messagesDiv.appendChild(messageDiv);
+            console.log('Message received:', message);
         };
         
         ws.onerror = function(error) {
-            status.textContent = 'WebSocket Error: ' + error;
-            status.style.color = 'red';
+            statusDiv.textContent = 'Error: ' + error;
+            statusDiv.style.color = 'red';
+            console.error('WebSocket error:', error);
         };
         
         ws.onclose = function(event) {
-            status.textContent = 'WebSocket Closed';
-            status.style.color = 'orange';
+            statusDiv.textContent = 'Disconnected: ' + event.code + ' ' + event.reason;
+            statusDiv.style.color = 'red';
+            console.log('WebSocket closed:', event);
         };
     </script>
 </body>

@@ -113,9 +113,9 @@ export const TrackView: React.FC<TrackViewProps> = ({ state }) => {
     return { x, y, angleDeg };
   }; // getPointAtLength returns a DOMPoint along the path, ideal for precise marker placement [1]
 
-  // Animated positions every frame from timing fields
+  // Optimized animated positions with smooth interpolation
   const trainPositions = useMemo(() => {
-    const positions = new Map<string, { x: number; y: number; angleDeg: number; train: TrainState }>();
+    const positions = new Map<string, { x: number; y: number; angleDeg: number; train: TrainState; progress: number }>();
     if (!state) return positions;
 
     const simNowMs = Date.now() - clockOffsetMs;
@@ -128,7 +128,7 @@ export const TrackView: React.FC<TrackViewProps> = ({ state }) => {
       const dwell = train.dwell_sec_remaining ?? 0;
       if (dwell > 0) {
         const pos = sampleOnPath(block, 0.05);
-        positions.set(train.id, { ...pos, train });
+        positions.set(train.id, { ...pos, train, progress: 0.05 });
         return;
       }
 
@@ -138,12 +138,12 @@ export const TrackView: React.FC<TrackViewProps> = ({ state }) => {
       const span  = Math.max(1, exit - enter);
       const u     = (simNowMs - enter) / span;
 
-      // Smoothstep to reduce visible start/stop jerkiness on block changes
-      const smooth = (s: number) => s * s * (3 - 2 * s);
+      // Enhanced smoothstep for better visual flow
+      const smooth = (s: number) => s * s * s * (s * (s * 6 - 15) + 10); // Smoother quintic interpolation
       const t = Math.max(0, Math.min(1, smooth(u)));
 
       const pos = sampleOnPath(block, t);
-      positions.set(train.id, { ...pos, train });
+      positions.set(train.id, { ...pos, train, progress: t });
     });
 
     return positions;
@@ -219,27 +219,74 @@ export const TrackView: React.FC<TrackViewProps> = ({ state }) => {
           </g>
         ))}
 
-        {Array.from(trainPositions.entries()).map(([trainId, { x, y, angleDeg, train }]) => {
+        {Array.from(trainPositions.entries()).map(([trainId, { x, y, angleDeg, train, progress }]) => {
           const label = train.name;
           const labelWidth = Math.max(60, label.length * 7 + 16);
           const labelHeight = 18;
           const labelX = -labelWidth / 2;
           const labelY = 24;
+          
+          // Enhanced visual effects based on train state
+          const isDwelling = train.dwell_sec_remaining > 0;
+          const isDelayed = train.delay_min > 0;
+          const speedOpacity = Math.min(1, train.speed_kmh / 100); // Speed-based opacity
+          
           return (
             <g key={trainId} className="train-group" transform={`translate(${x} ${y})`}>
-              <circle r="14" className="train-halo" />
-              <circle r="9" className="train-marker" fill={getTrainColor(train.priority)} />
-              <polygon points="0,-7 12,0 0,7" className="direction-arrow" transform={`translate(16 0) rotate(${angleDeg})`} />
+              {/* Enhanced halo with speed-based pulsing */}
+              <circle r="14" className="train-halo" opacity={speedOpacity * 0.3} />
+              <circle r="16" className="train-halo" opacity={speedOpacity * 0.1} />
+              
+              {/* Main train marker with enhanced styling */}
+              <circle r="9" className="train-marker" fill={getTrainColor(train.priority)} opacity={speedOpacity} />
+              <circle r="6" className="train-core" fill="white" opacity={0.8} />
+              
+              {/* Direction arrow with speed indication */}
+              <polygon 
+                points="0,-7 12,0 0,7" 
+                className="direction-arrow" 
+                transform={`translate(16 0) rotate(${angleDeg})`}
+                opacity={speedOpacity}
+              />
+              
+              {/* Enhanced label with status indicators */}
               <g className="train-label-group" transform={`translate(0 ${labelY})`}>
-                <rect x={labelX} y={-labelHeight + 4} width={labelWidth} height={labelHeight} className="train-label-bg" />
+                <rect 
+                  x={labelX} 
+                  y={-labelHeight + 4} 
+                  width={labelWidth} 
+                  height={labelHeight} 
+                  className="train-label-bg"
+                  rx="4"
+                />
                 <text x={0} y={-2} textAnchor="middle" className="train-label">{label}</text>
+                
+                {/* Speed indicator */}
+                <text x={labelWidth/2 - 5} y={-2} textAnchor="end" className="speed-text">
+                  {Math.round(train.speed_kmh)}km/h
+                </text>
               </g>
-              {train.delay_min > 0 && (
+              
+              {/* Enhanced delay indicator */}
+              {isDelayed && (
                 <g className="delay-indicator" transform="translate(20 -18)">
-                  <rect width={30} height={14} className="delay-badge" />
-                  <text x={15} y={11} textAnchor="middle" className="delay-text">+{train.delay_min}m</text>
+                  <rect width={35} height={16} className="delay-badge" rx="8" />
+                  <text x={17.5} y={12} textAnchor="middle" className="delay-text">+{train.delay_min}m</text>
                 </g>
               )}
+              
+              {/* Dwell indicator */}
+              {isDwelling && (
+                <g className="dwell-indicator" transform="translate(-20 -18)">
+                  <rect width={40} height={16} className="dwell-badge" rx="8" />
+                  <text x={20} y={12} textAnchor="middle" className="dwell-text">
+                    {train.dwell_sec_remaining}s
+                  </text>
+                </g>
+              )}
+              
+              {/* Progress trail */}
+              <circle r="2" className="progress-trail" opacity={progress * 0.5} />
             </g>
           );
         })}

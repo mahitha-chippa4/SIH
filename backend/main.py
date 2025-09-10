@@ -26,8 +26,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Adjustable tick pacing (seconds between loop iterations)
-TICK_SLEEP_SEC = float(os.getenv("TICK_SLEEP_SEC", "0.5"))
+# Adjustable tick pacing (seconds between loop iterations) - Optimized for better performance
+TICK_SLEEP_SEC = float(os.getenv("TICK_SLEEP_SEC", "0.25"))  # Reduced from 0.5 to 0.25 for smoother updates
 
 # Global simulator
 simulator = RailwaySimulator()
@@ -50,14 +50,32 @@ class ConnectionManager:
         targets = list(self.active)
         if not targets:
             return
+        
+        # Optimized: Use asyncio.gather for concurrent sends
         disconnected: List[WebSocket] = []
+        tasks = []
+        
         for ws in targets:
+            task = asyncio.create_task(self._safe_send(ws, message))
+            tasks.append((ws, task))
+        
+        # Wait for all sends to complete
+        for ws, task in tasks:
             try:
-                await self.send_json(ws, message)
+                await task
             except Exception:
                 disconnected.append(ws)
+        
+        # Clean up disconnected clients
         for ws in disconnected:
             self.disconnect(ws)
+    
+    async def _safe_send(self, websocket: WebSocket, message: dict) -> None:
+        """Safely send a message to a websocket with timeout"""
+        try:
+            await asyncio.wait_for(self.send_json(websocket, message), timeout=1.0)
+        except (asyncio.TimeoutError, Exception):
+            raise
 
 manager = ConnectionManager()
 
@@ -142,6 +160,21 @@ async def websocket_endpoint(websocket: WebSocket):
         manager.disconnect(websocket)
     except Exception:
         manager.disconnect(websocket)
+
+@app.get("/metrics")
+async def get_metrics():
+    """Get performance metrics and system status"""
+    return {
+        "active_connections": len(manager.active),
+        "simulation_tick_count": simulator.tick_count,
+        "simulation_time": simulator.sim_time.isoformat(),
+        "simulation_speed": simulator.simulation_speed,
+        "trains_count": len(simulator.trains),
+        "blocks_count": len(simulator.blocks),
+        "completed": simulator.completed,
+        "tick_sleep_sec": TICK_SLEEP_SEC,
+        "uptime_seconds": simulator.tick_count * simulator.base_tick_sec
+    }
 
 @app.get("/health")
 async def health_check():

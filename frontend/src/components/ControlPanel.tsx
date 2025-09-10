@@ -30,6 +30,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   // UI state
   const [loading, setLoading] = useState(false);
+  const [loadingType, setLoadingType] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
   // Helpers
@@ -46,12 +47,13 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   const showMessage = useCallback((type: 'success' | 'error' | 'info', text: string) => {
     setMessage({ type, text });
     window.clearTimeout((showMessage as any)._t);
-    (showMessage as any)._t = window.setTimeout(() => setMessage(null), 3000);
+    (showMessage as any)._t = window.setTimeout(() => setMessage(null), 4000);
   }, []);
 
-  // Handlers (stable)
+  // Enhanced handlers with loading states
   const handleUpdateParameters = useCallback(async () => {
     setLoading(true);
+    setLoadingType('parameters');
     try {
       await onUpdateParameters({
         headway_sec: clamp(Number(headwaySec) || 0, 0, 600),
@@ -60,10 +62,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         simulation_speed: clamp(Number(simulationSpeed) || 1, 0.1, 10.0)
       });
       showMessage('success', 'Parameters updated successfully');
-    } catch {
+    } catch (error) {
       showMessage('error', 'Failed to update parameters');
     } finally {
       setLoading(false);
+      setLoadingType(null);
     }
   }, [headwaySec, dwellSec, energyPenalty, simulationSpeed, onUpdateParameters, showMessage]);
 
@@ -73,14 +76,16 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       return;
     }
     setLoading(true);
+    setLoadingType('delay');
     try {
       const mins = clamp(Number(delayMinutes) || 1, 1, 60);
       await onInjectDelay({ train_id: selectedTrain, delay_minutes: mins });
       showMessage('success', `Injected ${mins} minute delay into ${selectedTrain}`);
-    } catch {
+    } catch (error) {
       showMessage('error', 'Failed to inject delay');
     } finally {
       setLoading(false);
+      setLoadingType(null);
     }
   }, [selectedTrain, delayMinutes, onInjectDelay, showMessage]);
 
@@ -90,18 +95,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       return;
     }
     setLoading(true);
+    setLoadingType('block');
     try {
       await onSetBlockIssue({ block_id: selectedBlock, blocked: blockAction === 'block' });
       showMessage('success', `${blockAction === 'block' ? 'Blocked' : 'Cleared'} block ${selectedBlock}`);
-    } catch {
+    } catch (error) {
       showMessage('error', 'Failed to update block status');
     } finally {
       setLoading(false);
+      setLoadingType(null);
     }
   }, [selectedBlock, blockAction, onSetBlockIssue, showMessage]);
 
   const handleReset = useCallback(async () => {
     setLoading(true);
+    setLoadingType('reset');
     try {
       const API_BASE = (import.meta as any).env.VITE_API_URL || 'http://localhost:8000';
       const resp = await fetch(`${API_BASE}/reset`, { method: 'POST' });
@@ -110,10 +118,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       // Optional: clear quick selections
       setSelectedTrain('');
       setSelectedBlock('');
-    } catch {
+    } catch (error) {
       showMessage('error', 'Failed to restart simulation');
     } finally {
       setLoading(false);
+      setLoadingType(null);
     }
   }, [showMessage]);
 
@@ -145,7 +154,13 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <fieldset className="control-section" disabled={loading}>
         <legend>Basics</legend>
         <div className="control-grid">
-          <button onClick={handleReset} disabled={loading} className="btn reset-button">Restart Simulation</button>
+          <button 
+            onClick={handleReset} 
+            disabled={loading} 
+            className={`btn reset-button ${loadingType === 'reset' ? 'loading' : ''}`}
+          >
+            {loadingType === 'reset' ? 'Restarting...' : 'Restart Simulation'}
+          </button>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={applyPresetDemo} disabled={loading} className="btn success">Demo Preset</button>
             <button onClick={applyPresetDefault} disabled={loading} className="btn">Defaults</button>
@@ -219,8 +234,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           </div>
         </div>
 
-        <button onClick={handleUpdateParameters} disabled={loading} className="btn primary">
-          Update Parameters
+        <button 
+          onClick={handleUpdateParameters} 
+          disabled={loading} 
+          className={`btn primary ${loadingType === 'parameters' ? 'loading' : ''}`}
+        >
+          {loadingType === 'parameters' ? 'Updating...' : 'Update Parameters'}
         </button>
       </fieldset>
 
@@ -259,9 +278,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <button
           onClick={handleInjectDelay}
           disabled={loading || !selectedTrain}
-          className="btn warn"
+          className={`btn warn ${loadingType === 'delay' ? 'loading' : ''}`}
         >
-          Inject Delay
+          {loadingType === 'delay' ? 'Injecting...' : 'Inject Delay'}
         </button>
       </fieldset>
 
@@ -298,9 +317,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <button
           onClick={handleSetBlockIssue}
           disabled={loading || !selectedBlock}
-          className={`btn ${blockAction === 'block' ? 'danger' : 'success'}`}
+          className={`btn ${blockAction === 'block' ? 'danger' : 'success'} ${loadingType === 'block' ? 'loading' : ''}`}
         >
-          {blockAction === 'block' ? 'Block' : 'Clear'} Block
+          {loadingType === 'block' ? 'Updating...' : `${blockAction === 'block' ? 'Block' : 'Clear'} Block`}
         </button>
       </fieldset>
     </div>

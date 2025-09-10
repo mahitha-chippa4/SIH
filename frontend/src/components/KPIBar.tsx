@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { StateMessage } from '../types';
 import './KPIBar.css';
 
@@ -12,6 +12,58 @@ interface KPIBarProps {
   state: StateMessage | null;
   connectionStatus?: ConnectionStatus; // optional for safety
 }
+
+// Animated number component for smooth transitions
+const AnimatedNumber: React.FC<{ 
+  value: number; 
+  className?: string; 
+  suffix?: string;
+  decimals?: number;
+}> = ({ value, className = '', suffix = '', decimals = 0 }) => {
+  const [displayValue, setDisplayValue] = useState(value);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const prevValueRef = useRef(value);
+
+  useEffect(() => {
+    if (prevValueRef.current !== value) {
+      setIsAnimating(true);
+      
+      // Animate the number change
+      const startValue = prevValueRef.current;
+      const endValue = value;
+      const duration = 300;
+      const startTime = Date.now();
+
+      const animate = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        // Easing function for smooth animation
+        const easeOutCubic = 1 - Math.pow(1 - progress, 3);
+        const currentValue = startValue + (endValue - startValue) * easeOutCubic;
+        
+        setDisplayValue(currentValue);
+        
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          setIsAnimating(false);
+          prevValueRef.current = value;
+        }
+      };
+      
+      requestAnimationFrame(animate);
+    }
+  }, [value]);
+
+  return (
+    <span 
+      className={`kpi-value ${isAnimating ? 'animating' : ''} ${className}`}
+    >
+      {displayValue.toFixed(decimals)}{suffix}
+    </span>
+  );
+};
 
 export const KPIBar: React.FC<KPIBarProps> = ({ state, connectionStatus }) => {
   // Safe connection status defaults
@@ -109,9 +161,12 @@ export const KPIBar: React.FC<KPIBarProps> = ({ state, connectionStatus }) => {
 
         <div className="kpi-item">
           <span className="kpi-label">Avg Delay</span>
-          <span className={`kpi-value ${avgDelayMin > 0 ? 'delay' : ''}`}>
-            {avgDelayMin.toFixed(1)}m
-          </span>
+          <AnimatedNumber 
+            value={avgDelayMin} 
+            className={avgDelayMin > 0 ? 'delay' : ''}
+            suffix="m"
+            decimals={1}
+          />
           <span className={`kpi-trend ${trendClass()}`} aria-label={`trend ${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}`}>
             {trendIcon()}
           </span>
@@ -119,24 +174,26 @@ export const KPIBar: React.FC<KPIBarProps> = ({ state, connectionStatus }) => {
 
         <div className="kpi-item">
           <span className="kpi-label">Trains Active</span>
-          <span className="kpi-value">{trainsOnLine}</span>
+          <AnimatedNumber value={trainsOnLine} />
         </div>
 
         <div className="kpi-item">
           <span className="kpi-label">Total Trains</span>
-          <span className="kpi-value">{totalTrains}</span>
+          <AnimatedNumber value={totalTrains} />
         </div>
 
         <div className="kpi-item">
           <span className="kpi-label">Blocked Blocks</span>
-          <span className={`kpi-value ${blockedBlocks > 0 ? 'blocked' : ''}`}>{blockedBlocks}</span>
+          <AnimatedNumber 
+            value={blockedBlocks} 
+            className={blockedBlocks > 0 ? 'blocked' : ''}
+          />
         </div>
       </div>
 
       <div className="connection-status" role="status" aria-live="polite" aria-atomic="true" title={cs.lastError || ''}>
         <span
-          className="status-indicator"
-          style={{ backgroundColor: connectionColor() }}
+          className={`status-indicator ${cs.connected ? 'connected' : cs.reconnecting ? 'reconnecting' : 'disconnected'}`}
           aria-hidden
         />
         <span className="status-text">{connectionText()}</span>

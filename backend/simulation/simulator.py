@@ -62,12 +62,12 @@ class RailwaySimulator:
         self.sim_time = datetime.utcnow()
         self.tick_count = 0
 
-        # Tunables (can be updated through control API)
-        self.base_tick_sec: float = 5.0       # seconds of sim time per step at speed=1.0
-        self.headway_sec: int = 120           # minimum time gap between trains on a block
-        self.dwell_sec: int = 60              # station stop time in seconds
+        # Tunables (can be updated through control API) - Optimized defaults
+        self.base_tick_sec: float = 3.0       # Reduced from 5.0 for faster simulation
+        self.headway_sec: int = 60            # Reduced from 120 for better throughput
+        self.dwell_sec: int = 30              # Reduced from 60 for faster station stops
         self.energy_stop_penalty: float = 0.0
-        self.simulation_speed: float = 1.0    # multiplier for time passage
+        self.simulation_speed: float = 2.0    # Increased from 1.0 for faster demos
 
         # Demo aid: cap max travel to keep motion visible in short demos
         self.max_block_travel_sec: int = 45
@@ -414,13 +414,19 @@ class RailwaySimulator:
         """Set block issue (blocked/unblocked)"""
         if block_id not in self.blocks:
             raise ValueError(f"Block {block_id} not found")
-        
+
         block = self.blocks[block_id]
-        block.has_issue = blocked
-        
-        event_kind = EventKind.BLOCK_ISSUE if blocked else EventKind.BLOCK_CLEARED
-        note = f"Block {block_id} {'blocked' if blocked else 'cleared'}"
-        
+        if blocked:
+            block.issue = {"type": "BLOCKED"}
+            block.issue_since = self.sim_time
+            event_kind = EventKind.BLOCK_FAILED
+            note = f"Block {block_id} blocked"
+        else:
+            block.issue = None
+            block.issue_since = None
+            event_kind = EventKind.BLOCK_CLEARED
+            note = f"Block {block_id} cleared"
+
         return self._create_event(
             event_kind,
             block_id=block_id,
