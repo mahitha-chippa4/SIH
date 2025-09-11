@@ -1,7 +1,10 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.tsx'
 import { ErrorBoundary } from './ErrorBoundary'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import App from './App'
+import Landing from './pages/Landing'
+import './global.css'
 
 const rootEl = document.getElementById('root')!
 
@@ -18,10 +21,15 @@ mountBanner.style.borderRadius = '4px'
 mountBanner.style.zIndex = '9999'
 document.body.appendChild(mountBanner)
 
+const router = createBrowserRouter([
+  { path: '/', element: <Landing /> },
+  { path: '/simulator', element: <App /> },
+])
+
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <RouterProvider router={router} />
     </ErrorBoundary>
   </React.StrictMode>,
 )

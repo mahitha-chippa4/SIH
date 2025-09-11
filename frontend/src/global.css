@@ -1,0 +1,17 @@
+/* Global background for all pages */
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  /* Place your image at frontend/public/assets/stars-bg.jpg */
+  background:
+    url('../public/assets/stars-bg.png') center center / cover fixed no-repeat,
+     radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.8), transparent 60%),
+    radial-gradient(1.5px 1.5px at 70% 40%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.5), transparent 60%),
+    #000000; 
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}

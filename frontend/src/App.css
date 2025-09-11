@@ -115,7 +115,7 @@
 
 body {
   font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: linear-gradient(135deg, var(--gray-50) 0%, var(--gray-100) 100%);
+  background: transparent;
   color: var(--gray-800);
   line-height: 1.6;
   font-size: var(--text-base);
@@ -128,7 +128,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--gray-50);
+  background: transparent;
 }
 
 /* ===== ENHANCED HEADER ===== */
@@ -303,7 +303,7 @@ body {
   padding: var(--space-6);
   align-items: start;
   min-height: 0;
-  background: linear-gradient(135deg, var(--gray-50) 0%, var(--gray-100) 100%);
+  background: transparent;
 }
 
 .track-section {
