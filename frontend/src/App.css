@@ -294,6 +294,25 @@ body {
   flex-shrink: 0;
 }
 
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-300);
+  color: var(--primary-700);
+  background: white;
+  text-decoration: none;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.btn-link:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
 /* ===== MAIN CONTENT LAYOUT ===== */
 .main-content {
   flex: 1;

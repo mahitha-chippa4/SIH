@@ -1,4 +1,5 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -18,8 +19,8 @@ app = FastAPI(title="Railway Control System", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000", "http://localhost:5173",
-        "http://127.0.0.1:3000", "http://127.0.0.1:5173"
+        "http://localhost:3000", "http://localhost:5173", "http://localhost:5174", "http://localhost:5175",
+        "http://127.0.0.1:3000", "http://127.0.0.1:5173", "http://127.0.0.1:5174", "http://127.0.0.1:5175"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -219,6 +220,33 @@ async def reset_simulation():
         state_message = simulator.get_state_message()
         await manager.broadcast(state_message.dict())
         return {"status": "success", "message": "Simulation reset"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ===== Routes Converter API =====
+@app.post("/convert-routes")
+async def convert_routes(file: UploadFile = File(...)):
+    """Accept a JSON file, run conversion, and return converted JSON."""
+    try:
+        if not file.filename.lower().endswith('.json'):
+            raise HTTPException(status_code=400, detail="Please upload a .json file")
+
+        content_bytes = await file.read()
+        try:
+            input_data = json.loads(content_bytes.decode('utf-8'))
+        except json.JSONDecodeError as e:
+            raise HTTPException(status_code=400, detail=f"Invalid JSON: {e}")
+
+        # Inline converter (from provided script)
+        train_route_blocks = input_data.get("train_route_blocks", [])
+        output_data = {
+            "now_sec": 0,
+            "routes": train_route_blocks
+        }
+
+        return output_data
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { StateMessage, EventMessage, ControlPayload, DelayInjection, BlockIssueInjection } from './types';
 import { useWebSocketClient } from './ws/client';
-import { KPIBar } from './components/KPIBar';
+// import { KPIBar } from './components/KPIBar';
 import { TrackView } from './components/TrackView';
 import { ControlPanel } from './components/ControlPanel';
 import { NarrativePanel } from './components/NarrativePanel';
 import './App.css';
+import { Link } from 'react-router-dom';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -71,7 +72,7 @@ function App() {
             </div>
           </div>
           <div className="header-right">
-            <KPIBar state={state} connectionStatus={connectionStatus} />
+            <Link className="btn-link" to="/routes-converter">Routes Converter</Link>
           </div>
         </div>
       </header>

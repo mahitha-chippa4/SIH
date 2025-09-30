@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { StateMessage, ControlPayload, DelayInjection, BlockIssueInjection } from '../types';
 import './ControlPanel.css';
 
@@ -164,6 +165,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={applyPresetDemo} disabled={loading} className="btn success">Demo Preset</button>
             <button onClick={applyPresetDefault} disabled={loading} className="btn">Defaults</button>
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <Link to="/routes-converter" className="btn">Routes Converter</Link>
           </div>
         </div>
       </fieldset>

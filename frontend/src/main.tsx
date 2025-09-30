@@ -4,6 +4,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import App from './App'
 import Landing from './pages/Landing'
+import RoutesConverter from './pages/RoutesConverter'
 import './global.css'
 
 const rootEl = document.getElementById('root')!
@@ -24,11 +25,24 @@ document.body.appendChild(mountBanner)
 const router = createBrowserRouter([
   { path: '/', element: <Landing /> },
   { path: '/simulator', element: <App /> },
+  { path: '/routes-converter', element: <RoutesConverter /> },
 ])
 
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
     <ErrorBoundary>
+      <video 
+        className="bg-video" 
+        autoPlay 
+        muted 
+        loop 
+        playsInline
+        onLoadedData={() => console.log('Video loaded successfully')}
+        onError={(e) => console.error('Video error:', e)}
+      >
+        <source src="/assets/preview.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
       <RouterProvider router={router} />
     </ErrorBoundary>
   </React.StrictMode>,

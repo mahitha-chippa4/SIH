@@ -9,8 +9,20 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<body>
+  <video
+    id="bg-video"
+    class="bg-video"
+    src="/assets/preview.mp4"
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="auto"
+    poster="/assets/stars-bg.png"
+  ></video>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>
